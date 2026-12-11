@@ -99,3 +99,17 @@ Good example:
 	max-inline-size: to-rem(16px);
 }
 ```
+
+## Raising specificity
+
+Never use a bare `&&` block to beat framework styles. When a selector's CSS starts with `&& { … }`, the Etch builder canvas also emits that block at the top level, where `&` matches the root, so its properties (letter-spacing, font-weight, …) are inherited by the whole canvas. The front end compiles it correctly, so the builder and the site render differently.
+
+Raise specificity with a real compound instead, such as a class the element always carries:
+
+```css
+.eyebrow--mono {
+	&.eyebrow {
+		letter-spacing: 0.24em;
+	}
+}
+```

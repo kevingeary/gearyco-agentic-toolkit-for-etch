@@ -117,6 +117,7 @@ Authoritative rules live in `agent-docs/acss/`. Open the file that matches:
   (`option-{color}-btn`, `-btn-outline`, `-btn-shades`); turn the rest off.
 - Point contextual settings that name a color (e.g. `bg-light-button`,
   `card-button-style`, form button styles) at an enabled color only.
+- Turn on **Indicate External Links** (`option-indicate-external-links: true`). It marks every `a[target=_blank]` with ↗, which pairs with the rule that external links open in a new tab (`agent-docs/etch-markup.md`, "Links").
 - Body and muted text reference the **base** color, not neutral.
 - Keep color configuration logical: a "dark" token must always render dark and
   a "light" token light. For light-only sites set `auto-color-scheme` to `off`

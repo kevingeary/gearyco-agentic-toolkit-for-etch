@@ -50,6 +50,7 @@ them, etch.stylesheets.* for global CSS. The MCP `screenshot` tool and cdp's pag
 
 - Do not wrap entire pages in any sort of wrapper. Sections should be the top level element.
 - Make the smallest change that satisfies the request.
+- No workarounds. Build things the way Etch intends: element scripts for JavaScript, components for repeated blocks, `this.*` for the current record, conditions for "if any". Never bend the structure to make the builder preview or your own verification easier (one-item loops, base64 script tags, copied blocks). Before replacing a working pattern with the "proper" one, confirm the proper one works on the deployed site. If the proper approach can't be previewed, verify it another way, and if Etch truly can't do something, stop and tell the user rather than hacking around it.
 - Do not remove existing content unless explicitly instructed to do so.
 - Do not add CSS to global stylesheets except `@keyframes`. All other CSS belongs on Etch selectors (classes on blocks). `@keyframes` **cannot be nested** inside component rules — they must live in a global **Animations** stylesheet. See `agent-docs/etch-keyframes.md`.
 - Cross-site Etch content migration: use the blocks copy/paste API only — never custom export/import scripts. See `agent-docs/etch-copy-paste.md`.
@@ -81,8 +82,11 @@ follow the linked file:
 - **Bridge scripts:** Before writing or running any `etch.*` script (over MCP
   or the connector), read `agent-docs/etch-shared-helpers.md`.
 - **Etch Studio sites:** Before adding content fields, creating or assigning
-  templates, or uploading assets, read `agent-docs/etch-studio.md` (slug fields,
-  the `index` template, asset collections).
+ templates, writing template expressions, adding block scripts, uploading
+ assets or adding/changing fonts, read `agent-docs/etch-studio.md` (slug fields,
+ the `index` template, `this.*` in templates, font preloads, block scripts, asset
+ collections). Every site preloads its fonts in every template; update the
+ preloads whenever fonts change.
 - **Markup:** Before building sections, cards, lists, components, images or
   conditions, read `agent-docs/etch-markup.md` for the full rules and examples.
 - **CSS:** Before writing styles, read `agent-docs/etch-css.md` (examples) and
@@ -142,14 +146,19 @@ Full rules and examples: `agent-docs/etch-markup.md`.
 
 - **Sections and containers.** The pattern is section > container > content; sibling containers are fine. Sections already have `inline-size: 100%`, flex column and `align-items: center`. Containers already have `inline-size: 100%`, `max-inline-size: var(--content-width)`, `margin-inline: auto` and flex column. Don't duplicate these defaults.
 - **Full pages** are built section by section, with no `<main>` or other wrapper around the sections.
+- **Semantic structure.** A `<section>` must have its own heading; an image-only band is not a section. A single piece of content (blog post, case study, docs page) is one `<article data-etch-element="section">` holding a `<header>` (title, byline, cover) and the body, never sibling header, cover and body sections. Related posts, comments and CTAs are separate sections after the article. Details: `agent-docs/etch-markup.md` ("Semantic structure").
 - **Cards** are their own BEM block (`.post-card`, never `.section__card`), with a semantic tag: `<article>` for standalone content, `<li>` inside a list. Never default to `<div>`, and never use the deprecated `flex-div`.
 - **Grids and lists** are their own BEM block (`.posts-list`, `.fx-spotlight-grid`, never `.section__grid`). Use `<ul>`/`<ol>` for collections of similar items and loop the `<li>`; use `<div>` only for unrelated panels that share a layout.
 - **Components.** Anything reusable (cards, list rows, section intros, timelines, CTAs, anything used more than once) is an Etch component with editable props, never repeated hand-built markup.
   - Every piece of content is a prop (`text`, `url`, `image`, `select` for variants). Heading levels are a `select` prop applied through a dynamic element.
-  - Repeated items come from a loop over a data source passing values into the props.
+  - Repeated items that are real data (posts, team members, products, anything shown in more than one place or managed as content) come from a loop over a data source or content type. Page-specific copy, such as a numbered "what to bring" list or a page's three process steps, is placed as component instances with their props filled in directly on the page, not looped from a data source.
+- **Don't overdo dynamic data.** Data sources, content types and loops make content harder to edit: the user has to leave the page and find where the text lives. Use them only when the content appears in more than one place, is a genuine collection the user will add to, or comes from the CMS. If it's unique to one page, write it on that page. When unsure, keep it static and ask.
+- **Keep data sources lean.** Only create a data source when it's necessary. Never create a duplicate: check the existing sources first, and reuse or parameterize one rather than copying its content. When content that uses loops or dynamic data changes, check whether the data sources it used are still needed, and offer to remove any that aren't. Before removing one, confirm it's unused across the entire project with `auditDataSources()`. Name every data source for its data, never for a page, in Title Case (`Comparison Scoreboard`), with a key that's the camelCase form of the same words (`comparisonScoreboard`).
+  - One source of truth per kind of data, shaped where it's used; never the same data structured several ways as separate sources. Before adding a source, work down this order: read the item's own fields, repeaters and relationship backlinks; fix the content type if its shape is the problem; shape an existing general source with modifiers or a couple of arguments; create one general source for that data; add a computed source only for real computation (counts, scores). Don't create helpers that only re-filter or re-wrap reachable data. Outside an item's own template, refer to a specific item by slug (`data('comparisonRows', 'gamechanger')`), never a raw ID (`33`). Details: `agent-docs/etch-markup.md` ("Keeping data sources lean").
   - Never build class names from props (`card--{props.variant}`); use `data-variant="{props.variant}"` styled with `&[data-variant="…"]` inside the base selector.
   - A component that can be a list item has a `tag` select prop (`li`, `article`, `div`) on an `<etch:element tag={props.tag}>` root. In a list, set `tag` to `li` directly inside the `ul`/`ol`; never wrap it in an extra `li`.
 - **Images.** Prefer `<etch:img />` over `<img />`: `src="{item.featuredImage}"` for a URL, `mediaId="{item.image.id}"` for an ID. The keys `.featuredImage.id` and `.featuredImage.url` don't exist.
+- **External links** open in a new tab: `target="_blank" rel="noopener"` on every link to another domain, including subdomains such as an app or checkout. Internal links never get `target`. Details: `agent-docs/etch-markup.md` ("Links").
 - **Conditions.** Don't add them defensively; assume content exists unless the user asks or it clearly matters. There's no `{#else}` and no inline `??` fallback in dynamic data; use paired `{#if x}` / `{#if !x}` blocks. Check the Etch docs for comparison syntax.
 
 ## CSS
@@ -166,6 +175,7 @@ Examples for these rules: `agent-docs/etch-css.md`.
 - **`@keyframes` go in the Animations stylesheet only**, never nested in a class rule. Classes only reference them (`animation: my-name …`). Workflow: `agent-docs/etch-keyframes.md`.
 - **Small elements.** If an element's width or max-width is under 20px, set `--empty-element-size: 0` on it so Etch's canvas minimum doesn't break the layout.
 - No Tailwind — ever. Not in class names, suggestions, or references.
+- No left-border accents — ever. Never mark an active, highlighted or featured item with a coloured stripe on one side (`border-inline-start`, `border-left`, or an inset `box-shadow` on one edge), even if a design shows one. Use a background tint, text colour or weight instead.
 - Prefer custom properties over hardcoded values for spacing, color, and typography.
 - Never use "_" (underscores) in custom property names.
 - No resets, vendor prefixes, or boilerplate unless explicitly asked.
