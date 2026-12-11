@@ -67,6 +67,12 @@ const head = { type: 'etch/head', version: 1, context: { name: 'Font Preloads' }
 - Set `sizes` on every image to the width it actually renders, measured at several viewports, with breakpoints matching the layout's own. Without it, Etch declares the file's full width.
 - Attribute expressions have no ternary (`{a ? 'x' : 'y'}` renders empty). When a component's image width depends on a prop (a featured variant, a full-width tier), put one image per variant inside `etch/condition` blocks, each with its own `sizes`.
 
+## Editing components
+
+- A fresh builder loads a component's definition only once something on the open page renders it. Until then `etch.components.getJson(id).blocks` is `[]`, and `enterComponentEditMode` opens an empty tree.
+- Before editing a component, confirm its blocks are loaded (non-empty `getJson(id).blocks`, or the content you expect in the edit tree). If they aren't, stop and close with `save: false`. Never write or save an empty component tree.
+- Prefer `etch.components.updateAsync(id, { blocks })` on a loaded definition over edit mode for scripted changes. It persists immediately, so read the current blocks, change them, and write them back in one step.
+
 ## Block scripts
 
 A block's `script.code` is plain JavaScript source. Never `btoa()` it: Studio's static export ships `code` verbatim inside a `<script type="module">`, so base64 becomes a syntax error and the script silently never runs.

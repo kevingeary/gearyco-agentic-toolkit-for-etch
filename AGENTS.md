@@ -24,6 +24,8 @@ The user doesn't need to paste commands. When a request touches Etch, set up the
 5. **Read the guide.** Call `get_guide` once and read it before writing scripts. It replaces the connector's runtime rules.
 6. **Confirm the connection** with `eval { handle, code: "return etch.apiVersion" }`, then start on the request.
 7. **Save and close.** Edits live only in the headless builder until `await etch.saveAsync()`, and are lost if it idles out (about 10 minutes without a call). Save after each finished step, and when done call `close_project { handle, save: true }` (or `hand_over_control` to stay open) unless the user said not to save. Tell the user what was saved.
+   - **Never save after a failed script.** If an `eval` returns `ok: false` or an unexpected result, close with `close_project { handle, save: false }`, then reopen and investigate. Saving or closing with `save: true` at that point writes whatever half-finished state the builder holds, including an empty component left in edit mode.
+   - **Never queue `close_project`, `saveAsync` or `deployAsync` in parallel with the `eval` that makes the change.** Wait for the result, check it, and only then save, deploy or close.
 
 If the MCP handle expires or a call says the project isn't open, call `open_project` again; unsaved edits are gone, so re-run the task script.
 
@@ -48,6 +50,7 @@ system: etch.styles.* for selectors/classes, etch.blocks.addClass() to apply
 them, etch.stylesheets.* for global CSS. The MCP `screenshot` tool and cdp's page access are for inspecting
 (shot, html, computed) — never for writing.
 
+- Never save, close with `save: true`, or deploy after a failed or unchecked script. Close with `save: false` instead, and never run a save, close or deploy in parallel with the change it depends on. See step 7 of "Getting started".
 - Do not wrap entire pages in any sort of wrapper. Sections should be the top level element.
 - Make the smallest change that satisfies the request.
 - No workarounds. Build things the way Etch intends: element scripts for JavaScript, components for repeated blocks, `this.*` for the current record, conditions for "if any". Never bend the structure to make the builder preview or your own verification easier (one-item loops, base64 script tags, copied blocks). Before replacing a working pattern with the "proper" one, confirm the proper one works on the deployed site. If the proper approach can't be previewed, verify it another way, and if Etch truly can't do something, stop and tell the user rather than hacking around it.

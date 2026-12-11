@@ -28,6 +28,7 @@ node shared-helpers/run.mjs <project> -e "return task(siteAudit)" --print
 - `eval` returns `{ ok, value, error, logs }`; `value` is what the script returned. Its `timeoutMs` caps at 120000.
 - Each `eval` call is a fresh function scope, so send the kit with every call that uses it; nothing defined in one call survives to the next.
 - MCP edits are not persisted until `await etch.saveAsync()`. The build helpers that save (`replaceTree`, `buildPage`, `buildTemplate`) already call it; after `applyStyles` or other `etch.*` writes, save in the same script or a follow-up `eval`. Close with `close_project { handle, save: true }` when done.
+- Save, close and deploy only after checking the result of the `eval` that made the change, never in parallel with it. If a script fails (`ok: false`) or returns something unexpected, close with `close_project { handle, save: false }` and reopen to investigate: saving at that point writes the builder's half-finished state, such as a component still open in edit mode before its blocks loaded.
 - For screenshots, use the MCP `screenshot` tool (optionally with a CSS `selector`) instead of CDP.
 
 ### Over the connector (fallback)
